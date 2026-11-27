@@ -1,4 +1,4 @@
-﻿"""Forward shapes for all MIL models, and L_bc behaviour on hand-made toy graphs."""
+"""Forward shapes for all MIL models, and L_bc behaviour on hand-made toy graphs."""
 import pytest
 import torch
 

@@ -26,7 +26,7 @@ def _norm(a: np.ndarray) -> np.ndarray:
 
 
 def backbone_rollout(bb: Backbone, x: torch.Tensor) -> np.ndarray:
-    """Attention rollout of the backbone ViT, CLS → patch tokens, upsampled to the image size."""
+    """Attention rollout of the backbone ViT, CLS ††’ patch tokens, upsampled to the image size."""
     xn = (x - bb.mean) / bb.std
     attns: list[torch.Tensor] = []
     if bb.kind == "hf_vit":
@@ -65,7 +65,7 @@ def pixel_cams(bb: Backbone, head: TissueHead, img: np.ndarray, target: int | No
 
     methods = methods or PIXEL_METHODS
     dev = next(bb.parameters()).device
-    x = torch.as_tensor(img, dtype=torch.float32, device=dev).permute(2, 0, 1)[None] / 255.0
+    x = torch.as_tensor(np.array(img), dtype=torch.float32, device=dev).permute(2, 0, 1)[None] / 255.0
     model = TissueClassifier(bb, head).eval()
     with torch.no_grad():
         logits = model(x)

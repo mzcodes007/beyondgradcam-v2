@@ -1,4 +1,4 @@
-﻿# CPU smoke test on synthetic images. Everything it writes is watermarked SMOKE.
+# CPU smoke test on synthetic images. Everything it writes is watermarked SMOKE.
 budget: smoke
 is_smoke: true
 paths:

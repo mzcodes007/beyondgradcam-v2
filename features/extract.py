@@ -40,23 +40,21 @@ def extract_multi(targets: list[tuple[Backbone, Path]], index: pd.DataFrame, cfg
     nw = int(cfg.data.num_workers)
     dl = DataLoader(ds, batch_size=cfg.features.batch_size, num_workers=nw, pin_memory=torch.cuda.is_available(),
                     prefetch_factor=4 if nw > 0 else None)
-    arrs = []
-    for bb, out in targets:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(out.stem + ".partial.npy")
-        arrs.append((np.lib.format.open_memmap(tmp, mode="w+", dtype=np.float16, shape=(len(ds), bb.dim)), tmp))
+    # In-memory float16 buffers (≈150 MB per backbone for 100K×768), saved atomically at the end.
+    bufs = [np.zeros((len(ds), bb.dim), dtype=np.float16) for bb, _ in targets]
     dev = torch.device(device())
     amp = bool(cfg.features.fp16) and dev.type == "cuda"
     i = 0
     with torch.inference_mode(), torch.autocast(device_type=dev.type, dtype=torch.float16, enabled=amp):
         for x, _ in dl:
             x = x.to(dev, non_blocking=True)
-            for (bb, _), (arr, _) in zip(targets, arrs):
-                arr[i:i + len(x)] = bb(x).float().cpu().numpy().astype(np.float16)
+            for k, (bb, _) in enumerate(targets):
+                bufs[k][i:i + len(x)] = bb(x).float().cpu().numpy().astype(np.float16)
             i += len(x)
-    for (_, out), (arr, tmp) in zip(targets, arrs):
-        arr.flush()
-        del arr
+    for (_, out), buf in zip(targets, bufs):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.stem + ".partial.npy")
+        np.save(tmp, buf)
         tmp.replace(out)
 
 

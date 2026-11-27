@@ -1,4 +1,4 @@
-﻿"""Compute all slide-level explanations on cancer-positive test mosaics and score them:
+"""Compute all slide-level explanations on cancer-positive test mosaics and score them:
 localisation metrics, faithfulness (deletion AOPC / insertion AUC), sanity (cascading
 randomisation), stability under stain shift, runtime. Also MorphSal-map metrics for every
 MorphSal run (seeds + ablations) for Table 5.
@@ -26,7 +26,7 @@ log = get_logger("xai")
 
 
 def faithfulness(model, H, P, s: np.ndarray, base, steps: int) -> tuple[np.ndarray, np.ndarray]:
-    """Deletion (MoRF) and insertion probability curves at 0,10,â€¦,100% of patches."""
+    """Deletion (MoRF) and insertion probability curves at 0,10,…,100% of patches."""
     N = H.shape[1]
     order = torch.as_tensor(np.argsort(-s, kind="stable").copy(), device=H.device)
     ks = [int(round(N * k / steps)) for k in range(steps + 1)]
@@ -55,7 +55,7 @@ def run(cfg, force: bool = False) -> dict:
     curves = defaultdict(lambda: {"del": [], "ins": []})
     maps = {m: np.full((len(sel), G, G), np.nan, dtype=np.float32) for m in methods}
     bins = [ctx.test.slides[i]["witness_bin"] for i in sel]
-    with timed(log, f"explanations on {len(sel)} cancer test slides Ã— {len(methods)} methods"):
+    with timed(log, f"explanations on {len(sel)} cancer test slides × {len(methods)} methods"):
         for j, i in enumerate(sel):
             it = torch.tensor([int(i)], device=ctx.device)
             H, P = ctx.test.batch(it)
@@ -119,7 +119,7 @@ def run(cfg, force: bool = False) -> dict:
     write_results(out_file, res, cfg)
     for m in methods:
         md = res["methods"][m]
-        log.info("%-14s MorphAlign %.3f  BLR %.3f  AOPC %.3f  sanity Ï %.3f  %.1f ms", m, md["morphalign"]["mean"],
+        log.info("%-14s MorphAlign %.3f  BLR %.3f  AOPC %.3f  sanity ρ %.3f  %.1f ms", m, md["morphalign"]["mean"],
                  md["blr"]["mean"], md["aopc_del"]["mean"], md["sanity"]["rho_mean"], md["ms"]["mean"])
     return res
 
