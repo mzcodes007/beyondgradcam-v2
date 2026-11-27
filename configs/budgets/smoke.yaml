@@ -1,0 +1,52 @@
+# CPU smoke test on synthetic images. Everything it writes is watermarked SMOKE.
+budget: smoke
+is_smoke: true
+paths:
+  data_root: work/synthetic
+data:
+  synthetic: true
+  num_workers: 0
+  synthetic_train: 1600
+  synthetic_test: 400
+stain:
+  macenko: false
+mosaic:
+  grid: 8
+  n_train: 40
+  n_val: 10
+  n_test: 20
+features:
+  batch_size: 64
+  fp16: false
+  backbones: [vits_in]
+  primary: vits_in
+  variants: [hed005, ood_blur, ood_gray]
+  extra_no_macenko: false
+tissue_head:
+  epochs: 5
+mil:
+  seeds: [42]
+  epochs: 2
+  patience: 2
+  clam_k: 4
+  extra_on_baseline: []
+  baseline_backbone: vits_in
+ablations:
+  enabled: true
+  seeds: [42]
+  variants: [no_bc, no_graph]
+xai:
+  shap_samples: 40
+  shap_slides: 3
+  sanity_slides: 4
+  stability_slides: 6
+  ig_steps: 8
+trust:
+  mc_passes: 4
+  ood_slides: 10
+  bootstrap: 100
+demo:
+  n_cases: 8
+  prototypes: 500
+  pixel_cam_cells: 2
+  mosaic_cell_px: 64

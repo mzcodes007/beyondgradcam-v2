@@ -1,0 +1,19 @@
+# Kaggle T4 target: under ~75 min. Backbones vits_in + phikon, all 4 MIL models, 3 seeds.
+budget: fast
+paths:
+  data_root: /kaggle/input
+  work: /kaggle/working/work
+  results: /kaggle/working/results
+  artifacts: /kaggle/working/artifacts
+features:
+  backbones: [vits_in, phikon]
+  primary: phikon
+mil:
+  seeds: [42, 43, 44]
+  epochs: 25
+  patience: 6
+ablations:
+  seeds: [42]
+xai:
+  n_slides: 200
+  shap_slides: 40

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+work/
+artifacts/
+results/
+artifacts.zip
+*.db
+.env
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+.venv/

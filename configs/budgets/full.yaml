@@ -1,0 +1,18 @@
+# Full run: adds phikon_v2, 5 seeds, ablations with 3 seeds, more SHAP.
+budget: full
+paths:
+  data_root: /kaggle/input
+  work: /kaggle/working/work
+  results: /kaggle/working/results
+  artifacts: /kaggle/working/artifacts
+features:
+  backbones: [vits_in, phikon, phikon_v2]
+  primary: phikon
+mil:
+  seeds: [42, 43, 44, 45, 46]
+  epochs: 40
+ablations:
+  seeds: [42, 43, 44]
+xai:
+  n_slides: null
+  shap_slides: 120

@@ -1,0 +1,11 @@
+# Kaggle GPU image already ships torch/torchvision/numpy/pandas/sklearn/matplotlib/timm/transformers.
+timm>=0.9.16
+transformers>=4.40
+captum>=0.7
+faiss-cpu>=1.7.4
+torchstain>=1.3
+grad-cam>=1.5
+scikit-image>=0.21
+pyarrow>=14
+pyyaml>=6
+onnx>=1.15

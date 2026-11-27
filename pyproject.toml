@@ -1,0 +1,23 @@
+[project]
+name = "beyondgradcam-v2"
+version = "2.0.0"
+description = "MorphSal Studio: morphology-aligned explainable MIL for colorectal cancer histopathology"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["web", "work", "artifacts", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008", "B905", "UP038"]
+
+[tool.mypy]
+ignore_missing_imports = true
+follow_imports = "silent"

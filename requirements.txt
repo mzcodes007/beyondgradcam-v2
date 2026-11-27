@@ -1,0 +1,25 @@
+# Core (training/eval pipeline + API). torch is installed separately for your platform.
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+pyarrow>=14
+scikit-learn>=1.3
+scikit-image>=0.21
+matplotlib>=3.7
+pillow>=10
+pyyaml>=6
+timm>=0.9.16
+transformers>=4.40
+captum>=0.7
+faiss-cpu>=1.7.4
+torchstain>=1.3
+grad-cam>=1.5
+# API
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+sqlmodel>=0.0.16
+python-multipart>=0.0.9
+reportlab>=4.0
+httpx>=0.27
+onnxruntime>=1.17

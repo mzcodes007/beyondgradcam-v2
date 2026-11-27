@@ -1,0 +1,117 @@
+# BeyondGradCAM 2.0 / MorphSal Studio — default configuration.
+# Budget files in configs/budgets/ are deep-merged on top of this file.
+# CLI overrides: --set key.sub=value (YAML-parsed).
+
+seed: 42
+budget: default
+is_smoke: false
+
+paths:
+  data_root: /kaggle/input        # where discover.py looks for the two datasets
+  work: work                      # features, mosaics, runs (large, not packed)
+  results: results                # results/*.json + figures + RESULTS_FOR_REPORT.md
+  artifacts: artifacts            # what the app needs (packed into artifacts.zip)
+
+classes: [ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR, TUM]
+
+data:
+  hf_fallback: 1aurent/NCT-CRC-HE   # local-only fallback download
+  train_frac: 0.85                  # patch-level split of NCT-CRC-HE-100K
+  max_patches_train: null           # null = all
+  max_patches_test: null
+  image_size: 224
+  num_workers: 4
+  synthetic: false                  # smoke: generate synthetic patches instead
+
+stain:
+  macenko: true
+  hed_sigma: 0.05
+
+mosaic:
+  grid: 16
+  n_train: 3000
+  n_val: 500
+  n_test: 800
+  cancer_rate: 0.5
+  k_regions: [6, 14]
+  witness_bins: [0.0, 0.01, 0.05, 0.15, 0.40]
+  p_str_ring: 0.7
+  p_lym_margin: 0.4
+  p_deb_tumor: 0.3
+  p_muc_near: 0.2
+  p_back_border: 0.3
+  benign_p_deb: 0.35
+  tsr_radius: 2
+
+features:
+  batch_size: 256
+  fp16: true
+  backbones: [vits_in, phikon]
+  primary: phikon
+  # perturbed copies of the external test set (robustness + OOD); primary backbone only
+  variants: [hed002, hed005, hed010, blur, jpeg, ood_blur, ood_jpeg10, ood_pen, ood_gray, ood_stain]
+  extra_no_macenko: true            # extra extraction for the "Macenko off" ablation
+
+tissue_head:
+  epochs: 30
+  lr: 1.0e-3
+  wd: 1.0e-4
+  batch_size: 4096
+  hidden: 512
+
+mil:
+  models: [abmil, transmil, clam_sb, morphsal]
+  baseline_backbone: vits_in        # M1 baseline: ABMIL on ViT-S ImageNet
+  extra_on_baseline: [morphsal]     # for the backbone ablation
+  seeds: [42, 43, 44]
+  hidden: 256
+  attn_dim: 128
+  dropout: 0.25
+  epochs: 40
+  patience: 8
+  lr: 2.0e-4
+  wd: 1.0e-4
+  accum: 8                          # 1 slide x 8 accumulation == batched 8 slides (no BN)
+  eval_batch: 64
+  clam_k: 8
+  tau_init: 0.2
+  gat_layers: 2
+  residual_dim: 16
+  smoothing_steps: 2
+
+loss:
+  lambda_bc: 0.5
+  lambda_tv: 0.05
+  lambda_cpt: 0.3
+  lambda_frac: 0.3
+  lambda_inst: 0.1
+  bc_margin: 0.3
+
+ablations:
+  enabled: true
+  seeds: [42]
+  variants: [no_bc, no_graph, no_prior, no_concept, const_gate, vits_in, no_macenko]
+
+xai:
+  methods: [attention, emb_gradcam, emb_gradcampp, ig, kernelshap, rollout, morphsal]
+  n_slides: null                    # null = all cancer-positive test mosaics
+  ig_steps: 32
+  shap_samples: 300
+  shap_slides: 40
+  sanity_slides: 50
+  stability_slides: 100
+  faithfulness_steps: 10
+
+trust:
+  alpha: 0.10
+  mc_passes: 20
+  ood_slides: 200
+  ece_bins: 15
+  bootstrap: 1000
+
+demo:
+  n_cases: 24
+  prototypes: 20000
+  proto_thumb: 112
+  pixel_cam_cells: 16
+  mosaic_cell_px: 112
