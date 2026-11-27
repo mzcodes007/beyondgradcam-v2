@@ -40,6 +40,17 @@ def load_feats(cfg, backbone: str, source: str, variant: str | None = None) -> n
     return _load(str(feat_dir(cfg, backbone) / name))
 
 
-def load_probs(cfg, backbone: str, source: str, variant: str | None = None) -> np.ndarray:
-    name = f"probs_{source}__{variant}.npy" if variant else f"probs_{source}.npy"
+def load_logits(cfg, backbone: str, source: str, variant: str | None = None) -> np.ndarray:
+    """Tissue-head logits ``[N,9]`` for a cached feature file."""
+    name = f"logits_{source}__{variant}.npy" if variant else f"logits_{source}.npy"
     return _load(str(feat_dir(cfg, backbone) / name))
+
+
+def softmax(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, dtype=np.float32)
+    e = np.exp(x - x.max(-1, keepdims=True))
+    return e / e.sum(-1, keepdims=True)
+
+
+def load_probs(cfg, backbone: str, source: str, variant: str | None = None) -> np.ndarray:
+    return softmax(load_logits(cfg, backbone, source, variant))

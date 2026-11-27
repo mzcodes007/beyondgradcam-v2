@@ -1,8 +1,9 @@
 """Run each backbone once over all patches and cache float16 embeddings.
 
-Outputs ``{work}/features/{backbone}/{split}.npy`` (memmap-able) and ``index.parquet``.
-Perturbed copies of the external test set (``val7k__{variant}.npy``) are extracted for the
-primary backbone; an extra no-Macenko copy supports the "Macenko off" ablation.
+Outputs ``{work}/features/{backbone}/{split}.npy`` (memmap-able, float16). Images are decoded once
+per split and fed to every backbone that still needs that split. Perturbed copies of the external
+test set (``val7k__{variant}.npy``) are extracted for the primary backbone; an extra no-Macenko
+copy supports the "Macenko off" ablation.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from core.log import get_logger, timed
 from core.provenance import dump_json
 from data.datasets import PatchDataset
 from data.stain import Macenko
-from models.backbones import load_backbone
+from models.backbones import Backbone, load_backbone
 
 log = get_logger("extract")
 
@@ -29,23 +30,34 @@ def device() -> str:
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def extract_split(bb, index: pd.DataFrame, out: Path, cfg, variant: str | None, macenko: Macenko | None) -> None:
+def extract_multi(targets: list[tuple[Backbone, Path]], index: pd.DataFrame, cfg, variant: str | None,
+                  macenko: Macenko | None) -> None:
+    """One pass over the images, writing one feature file per (backbone, out path)."""
+    targets = [(bb, out) for bb, out in targets if not out.exists()]
+    if not targets:
+        return
     ds = PatchDataset(index, cfg.data.image_size, variant, macenko, cfg.seed)
-    dl = DataLoader(ds, batch_size=cfg.features.batch_size, num_workers=cfg.data.num_workers,
-                    pin_memory=torch.cuda.is_available(), persistent_workers=False)
-    tmp = out.with_suffix(".partial.npy")
-    arr = np.lib.format.open_memmap(tmp, mode="w+", dtype=np.float16, shape=(len(ds), bb.dim))
-    dev = next(bb.parameters()).device
-    use_amp = bool(cfg.features.fp16) and dev.type == "cuda"
+    nw = int(cfg.data.num_workers)
+    dl = DataLoader(ds, batch_size=cfg.features.batch_size, num_workers=nw, pin_memory=torch.cuda.is_available(),
+                    prefetch_factor=4 if nw > 0 else None)
+    arrs = []
+    for bb, out in targets:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.stem + ".partial.npy")
+        arrs.append((np.lib.format.open_memmap(tmp, mode="w+", dtype=np.float16, shape=(len(ds), bb.dim)), tmp))
+    dev = torch.device(device())
+    amp = bool(cfg.features.fp16) and dev.type == "cuda"
     i = 0
-    with torch.inference_mode(), torch.autocast(device_type=dev.type, dtype=torch.float16, enabled=use_amp):
-        for x, ids in dl:
-            f = bb(x.to(dev, non_blocking=True)).float().cpu().numpy()
-            arr[i:i + len(f)] = f.astype(np.float16)
-            i += len(f)
-    arr.flush()
-    del arr
-    tmp.replace(out)
+    with torch.inference_mode(), torch.autocast(device_type=dev.type, dtype=torch.float16, enabled=amp):
+        for x, _ in dl:
+            x = x.to(dev, non_blocking=True)
+            for (bb, _), (arr, _) in zip(targets, arrs):
+                arr[i:i + len(x)] = bb(x).float().cpu().numpy().astype(np.float16)
+            i += len(x)
+    for (_, out), (arr, tmp) in zip(targets, arrs):
+        arr.flush()
+        del arr
+        tmp.replace(out)
 
 
 def reference_patch(index: pd.DataFrame) -> Image.Image:
@@ -55,61 +67,59 @@ def reference_patch(index: pd.DataFrame) -> Image.Image:
 
 def run(cfg, force: bool = False) -> list[str]:
     work = resolve(cfg, "work")
+    froot = work / "features"
     idx = {"nct100k": pd.read_parquet(work / "index_nct100k.parquet"),
            "val7k": pd.read_parquet(work / "index_val7k.parquet")}
     mac = Macenko(reference_patch(idx["nct100k"])) if cfg.stain.macenko else None
-    done: list[str] = []
-    keys = list(cfg.features.backbones)
-    for key in keys:
-        fdir = work / "features" / key
-        needed = [fdir / "nct100k.npy", fdir / "val7k.npy"]
-        is_primary = key == cfg.features.primary
-        if is_primary:
-            needed += [fdir / f"val7k__{v}.npy" for v in cfg.features.variants]
-        if all(p.exists() for p in needed) and not force:
-            log.info("[%s] features exist, skipping", key)
-            done.append(key)
-            continue
-        bb = load_backbone(key, device())
-        if bb is None:
-            continue
-        fdir.mkdir(parents=True, exist_ok=True)
-        for split, df in idx.items():
-            out = fdir / f"{split}.npy"
-            if out.exists() and not force:
-                continue
-            with timed(log, f"[{key}] {split} ({len(df)} patches)"):
-                extract_split(bb, df, out, cfg, None, mac)
-        if is_primary:
-            for v in cfg.features.variants:
-                out = fdir / f"val7k__{v}.npy"
-                if out.exists() and not force:
-                    continue
-                with timed(log, f"[{key}] val7k variant {v}"):
-                    extract_split(bb, idx["val7k"], out, cfg, v, mac)
+    prim = cfg.features.primary
+    if force:
+        for f in froot.glob("*/*.npy"):
+            f.unlink()
+
+    def needed(key: str) -> list[Path]:
+        p = [froot / key / "nct100k.npy", froot / key / "val7k.npy"]
+        if key == prim:
+            p += [froot / key / f"val7k__{v}.npy" for v in cfg.features.variants]
             if cfg.features.extra_no_macenko and cfg.stain.macenko:
-                ndir = work / "features" / f"{key}_nomacenko"
-                ndir.mkdir(parents=True, exist_ok=True)
+                p += [froot / f"{key}_nomacenko" / f"{s}.npy" for s in idx]
+        return p
+
+    todo = [k for k in cfg.features.backbones if not all(p.exists() for p in needed(k))]
+    done = [k for k in cfg.features.backbones if k not in todo]
+    loaded: dict[str, Backbone] = {}
+    for k in todo:
+        bb = load_backbone(k, device())
+        if bb is not None:
+            loaded[k] = bb
+            dump_json(froot / k / "meta.json", {"backbone": k, "dim": bb.dim, "macenko": bool(mac and mac.norm)})
+    if loaded:
+        for split, df in idx.items():
+            with timed(log, f"{split}: {len(df)} patches → {list(loaded)}"):
+                extract_multi([(bb, froot / k / f"{split}.npy") for k, bb in loaded.items()], df, cfg, None, mac)
+        if prim in loaded:
+            bb = loaded[prim]
+            for v in cfg.features.variants:
+                with timed(log, f"val7k variant {v} → {prim}"):
+                    extract_multi([(bb, froot / prim / f"val7k__{v}.npy")], idx["val7k"], cfg, v, mac)
+            if cfg.features.extra_no_macenko and cfg.stain.macenko:
                 for split, df in idx.items():
-                    out = ndir / f"{split}.npy"
-                    if out.exists() and not force:
-                        continue
-                    with timed(log, f"[{key}] {split} without Macenko"):
-                        extract_split(bb, df, out, cfg, None, None)
-        dump_json(fdir / "meta.json", {"backbone": key, "dim": bb.dim, "macenko": bool(mac and mac.norm)})
-        done.append(key)
-        del bb
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+                    with timed(log, f"{split} without Macenko → {prim}"):
+                        extract_multi([(bb, froot / f"{prim}_nomacenko" / f"{split}.npy")], df, cfg, None, None)
+        done += list(loaded)
+    loaded.clear()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
     if not done and cfg.is_smoke:
         log.warning("No pretrained backbone available offline; smoke run falls back to the random 'toy' CNN.")
-        cfg.features.backbones = ["toy"]
-        cfg.features.primary = "toy"
-        cfg.mil.baseline_backbone = "toy"
+        cfg.features.backbones, cfg.features.primary, cfg.mil.baseline_backbone = ["toy"], "toy", "toy"
         return run(cfg, force)
     if not done:
-        raise RuntimeError("No backbone could be loaded. Enable Internet on Kaggle (Settings → Internet).")
-    dump_json(work / "features" / "available.json", {"backbones": done, "primary": cfg.features.primary})
+        raise RuntimeError("No backbone could be loaded. On Kaggle enable Settings → Internet.")
+    primary = prim if prim in done else done[-1]
+    if primary != prim:
+        log.warning("Primary backbone '%s' unavailable; using '%s' as primary.", prim, primary)
+    dump_json(froot / "available.json", {"backbones": done, "primary": primary})
     return done
 
 
