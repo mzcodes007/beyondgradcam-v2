@@ -255,9 +255,9 @@ def fig9_ood_hist(cfg, out: Path) -> Path | None:
 def fig10_concepts_example(cfg, out: Path) -> Path | None:
     import torch
 
+    from features.store import available
     from train.bags import load_bagset
     from train.train_mil import RunSpec, load_model
-    from features.store import available
     from xai.concepts import concept_waterfall
 
     _, prim = available(cfg)
@@ -277,7 +277,7 @@ def fig10_concepts_example(cfg, out: Path) -> Path | None:
     items = [("bias", wf["bias"])] + [(c["concept"], c["contribution"]) for c in wf["concepts"]] + [("residual", wf["residual"])]
     fig, ax = plt.subplots(figsize=(8, 3.6))
     run_ = 0.0
-    for k, (n, v) in enumerate(items):
+    for k, (_n, v) in enumerate(items):
         ax.bar(k, v, bottom=run_, color="#D55E00" if v > 0 else "#0072B2")
         run_ += v
     ax.bar(len(items), run_, color="black")

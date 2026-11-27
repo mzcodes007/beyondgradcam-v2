@@ -54,5 +54,5 @@ class ProtoIndex:
             faiss.write_index(self.index, str(d / "faiss_proto.index"))
 
     @classmethod
-    def load(cls, d: Path) -> "ProtoIndex":
+    def load(cls, d: Path) -> ProtoIndex:
         return cls(np.load(d / "proto_feats.npy").astype(np.float32), pd.read_parquet(d / "proto_meta.parquet"))

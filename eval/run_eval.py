@@ -9,12 +9,22 @@ import json
 import numpy as np
 import torch
 
+from biomarkers.compute import evaluate as bm_evaluate
+from biomarkers.compute import predicted as bm_predicted
 from core.config import add_common_args, config_from_args, resolve
 from core.log import get_logger
 from core.provenance import read_results, write_results
 from data.mosaic import load_jsonl
-from eval.metrics_cls import (bootstrap_ci, cls_metrics, ece, paired_bootstrap_p, reliability, safe_auc, sigmoid,
-                              stratified_auc)
+from eval.metrics_cls import (
+    bootstrap_ci,
+    cls_metrics,
+    ece,
+    paired_bootstrap_p,
+    reliability,
+    safe_auc,
+    sigmoid,
+    stratified_auc,
+)
 from eval.metrics_xai import morphalign_at_r
 from features.store import available, baseline_backbone, load_logits
 from train.bags import load_bagset
@@ -23,7 +33,6 @@ from trust import conformal as cf
 from trust.calibration import apply_temperature
 from trust.ood import energy_score, mahalanobis_score, ood_metrics
 from trust.uncertainty import mc_dropout, risk_coverage
-from biomarkers.compute import evaluate as bm_evaluate, predicted as bm_predicted
 from xai.context import compute_baseline, dev
 from xai.slide_methods import emb_gradcam, morphsal_saliency
 

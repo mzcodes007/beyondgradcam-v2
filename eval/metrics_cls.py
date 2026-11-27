@@ -2,8 +2,14 @@
 from __future__ import annotations
 
 import numpy as np
-from sklearn.metrics import (average_precision_score, balanced_accuracy_score, brier_score_loss, f1_score,
-                             roc_auc_score, roc_curve)
+from sklearn.metrics import (
+    average_precision_score,
+    balanced_accuracy_score,
+    brier_score_loss,
+    f1_score,
+    roc_auc_score,
+    roc_curve,
+)
 
 
 def sigmoid(x: np.ndarray) -> np.ndarray:

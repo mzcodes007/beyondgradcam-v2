@@ -3,7 +3,7 @@ robustness and OOD tests. All perturbations are deterministic given ``seed``."""
 from __future__ import annotations
 
 import io
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter

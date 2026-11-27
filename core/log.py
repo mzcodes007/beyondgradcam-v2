@@ -4,8 +4,8 @@ from __future__ import annotations
 import logging
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 _FMT = "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
 

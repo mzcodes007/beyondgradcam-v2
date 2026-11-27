@@ -22,7 +22,6 @@ from core.log import get_logger, timed
 from core.provenance import DISCLAIMER, SMOKE_WATERMARK, dump_json, git_hash
 from core.tissue import CLASSES
 from data.datasets import stable_seed
-from data.mosaic import load_jsonl
 from data.render import overlay, tissue_rgb
 from data.stain import Macenko, perturb
 from features.store import available, feat_dir
@@ -83,7 +82,7 @@ def build_prototypes(cfg, art: Path) -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     px = int(cfg.demo.proto_thumb)
     thumbs = []
-    for k, (pid, path) in enumerate(zip(sel.patch_id, sel.path)):
+    for k, (_pid, path) in enumerate(zip(sel.patch_id, sel.path)):
         f = tdir / f"{k}.jpg"
         if not f.exists():
             Image.open(path).convert("RGB").resize((px, px), Image.BILINEAR).save(f, quality=85)

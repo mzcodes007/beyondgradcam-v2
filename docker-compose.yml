@@ -1,0 +1,16 @@
+services:
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      DEMO_MODE: "1"
+      ARTIFACTS_DIR: /app/artifacts
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./artifacts:/app/artifacts
+    ports: ["8000:8000"]
+  web:
+    build: { context: ./web, dockerfile: ../docker/web.Dockerfile }
+    environment:
+      API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]

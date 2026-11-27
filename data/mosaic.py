@@ -10,12 +10,12 @@ Each slide is stored as one JSON line; patches are referenced by id, never copie
 from __future__ import annotations
 
 import argparse
-from collections import deque
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.ndimage import binary_dilation, label as cc_label
+from scipy.ndimage import binary_dilation
+from scipy.ndimage import label as cc_label
 
 from core.config import add_common_args, config_from_args, resolve
 from core.log import get_logger
@@ -110,7 +110,7 @@ def _assign_regions(rng, regions, k, pool, w) -> np.ndarray:
 def _add_border_back(rng, tmap, p) -> None:
     if rng.random() >= p:
         return
-    G = tmap.shape[0]
+    tmap.shape[0]
     depth = int(rng.integers(1, 3))
     side = int(rng.integers(4))
     if side == 0:

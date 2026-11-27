@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from functools import lru_cache
+import threading
 
 from sqlmodel import Field, Session, SQLModel, create_engine
 
@@ -32,12 +32,20 @@ class Feedback(SQLModel, table=True):
     created: dt.datetime = Field(default_factory=_now)
 
 
-@lru_cache(maxsize=1)
+_LOCK = threading.Lock()
+_ENGINE = None
+
+
 def engine():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    e = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
-    SQLModel.metadata.create_all(e)
-    return e
+    """Create the engine and tables once; the lock prevents a create_all race between threads."""
+    global _ENGINE
+    with _LOCK:
+        if _ENGINE is None:
+            DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            e = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
+            SQLModel.metadata.create_all(e)
+            _ENGINE = e
+    return _ENGINE
 
 
 def session() -> Session:

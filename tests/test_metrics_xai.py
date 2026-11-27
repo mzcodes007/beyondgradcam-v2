@@ -3,8 +3,17 @@ import numpy as np
 import pytest
 
 from core.tissue import TUM
-from eval.metrics_xai import (aopc_deletion, blr, insertion_auc, loc_iou, morphalign_at_r, pointing,
-                              region_coherence, smt, spearman)
+from eval.metrics_xai import (
+    aopc_deletion,
+    blr,
+    insertion_auc,
+    loc_iou,
+    morphalign_at_r,
+    pointing,
+    region_coherence,
+    smt,
+    spearman,
+)
 
 NORM = 6
 

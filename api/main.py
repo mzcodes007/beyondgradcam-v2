@@ -43,6 +43,13 @@ for name, sub in (("cases", "demo_cases"), ("uploads", "uploads"), ("prototypes"
     d.mkdir(parents=True, exist_ok=True)
     app.mount(f"/static/{name}", StaticFiles(directory=d), name=name)
 
+@app.on_event("startup")
+def _init_db() -> None:
+    from api.db import engine
+
+    engine()
+
+
 ARENA_METHODS = ["morphsal", "attention", "emb_gradcam", "emb_gradcampp", "ig", "kernelshap", "rollout"]
 _ARENA_PAIRS: dict[str, dict] = {}
 

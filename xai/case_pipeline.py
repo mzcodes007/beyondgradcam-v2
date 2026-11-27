@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from biomarkers.compute import predicted as bm_predicted
 from core.config import Cfg, _wrap
 from core.tissue import CLASSES
 from eval.metrics_xai import all_localization
@@ -16,7 +17,6 @@ from models.mil import build_model
 from models.tissue_head import TissueHead
 from trust import conformal as cf
 from trust.ood import energy_score, mahalanobis_score
-from biomarkers.compute import predicted as bm_predicted
 from xai.concepts import concept_waterfall
 from xai.counterfactual import minimal_evidence_set
 from xai.narrative import template_report
@@ -51,7 +51,7 @@ class CasePipeline:
         return m.eval().to(device)
 
     @classmethod
-    def from_artifacts(cls, art: Path, device: str = "cpu") -> "CasePipeline":
+    def from_artifacts(cls, art: Path, device: str = "cpu") -> CasePipeline:
         md = art / "models"
         cfg = _wrap(json.loads((md / "config.json").read_text()))
         meta = json.loads((md / "meta.json").read_text())

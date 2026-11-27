@@ -5,7 +5,8 @@ All functions take a saliency map ``s`` and GT tissue map ``tmap`` of shape [G,G
 from __future__ import annotations
 
 import numpy as np
-from scipy.ndimage import binary_dilation, label as cc_label
+from scipy.ndimage import binary_dilation
+from scipy.ndimage import label as cc_label
 from scipy.stats import spearmanr
 
 from core.tissue import TUM

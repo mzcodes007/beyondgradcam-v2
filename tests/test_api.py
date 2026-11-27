@@ -98,6 +98,11 @@ def test_upload_mosaic(client):
         time.sleep(0.5)
     assert st["status"] == "done", st
     cid = st["result"]["case_id"]
-    ev = client.get(f"/cases/{cid}").json()
-    assert ev["grid"] == 2 and ev["disclaimer"]
-    assert client.post("/analyze", files=[("files", ("x.txt", b"hi", "text/plain"))]).status_code == 400
+    try:
+        ev = client.get(f"/cases/{cid}").json()
+        assert ev["grid"] == 2 and ev["disclaimer"]
+        assert client.post("/analyze", files=[("files", ("x.txt", b"hi", "text/plain"))]).status_code == 400
+    finally:
+        import shutil
+
+        shutil.rmtree(ART / "uploads" / cid, ignore_errors=True)  # do not leave test uploads in the library

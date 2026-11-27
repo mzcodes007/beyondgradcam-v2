@@ -55,7 +55,7 @@ def build_pdf(ev: dict, case_dir: Path) -> bytes:
         story += [t, Spacer(1, 4 * mm)]
     pr = ev["prediction"]
     rows = [["Calibrated P(cancer)", f"{pr['prob']:.3f} (ensemble ± {pr['prob_std']:.3f})"],
-            ["Conformal set (α = %.2f)" % pr["conformal"]["alpha"], "{" + ", ".join(pr["conformal_set"]) + "}"],
+            ["Conformal set (α = {:.2f})".format(pr["conformal"]["alpha"]), "{" + ", ".join(pr["conformal_set"]) + "}"],
             ["Decision", {"defer": "Uncertain – defer to pathologist"}.get(pr["decision"], pr["decision"].capitalize())],
             ["OOD check", ("FLAGGED: " + (pr["ood"]["reason"] or "")) if pr["ood"]["flag"] else "within distribution"]]
     bm = ev.get("biomarkers", {})

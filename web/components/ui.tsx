@@ -93,7 +93,7 @@ export function TabsList({ className, ...p }: TabsPrimitive.TabsListProps) {
 export function TabsTrigger({ className, ...p }: TabsPrimitive.TabsTriggerProps) {
   return (
     <TabsPrimitive.Trigger
-      className={cn("flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:text-fg data-[state=active]:bg-ink-700 data-[state=active]:text-fg data-[state=active]:shadow", className)}
+      className={cn("flex-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:text-fg data-[state=active]:bg-ink-700 data-[state=active]:text-fg data-[state=active]:shadow", className)}
       {...p}
     />
   );

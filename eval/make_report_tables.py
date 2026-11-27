@@ -103,7 +103,7 @@ def build(cfg) -> str:
             d = x["methods"].get(m)
             if not d:
                 continue
-            g = lambda k: ms(d.get(k))  # noqa: E731
+            g = lambda k, d=d: ms(d.get(k))
             rows.append([METHOD_LABELS[m], g("morphalign"), g("smt"), g("blr"), g("coherence"), g("loc_iou"),
                          f(d["pointing"]["mean"]), g("aopc_del"), g("ins_auc"), f(d["sanity"]["rho_mean"]),
                          g("stability"), f(d["ms"]["mean"], 1)])
